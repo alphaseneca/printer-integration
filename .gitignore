@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+*.egg-info/
+dist/
+build/
+.DS_Store
+.ruff_cache/
+node_modules/

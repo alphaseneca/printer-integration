@@ -1,0 +1,118 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "field:rule_name",
+ "creation": "2026-12-07 10:28:00",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "rule_name",
+  "enabled",
+  "target_doctype",
+  "column_break_trigger",
+  "trigger_on",
+  "watch_field",
+  "from_value",
+  "target_value",
+  "section_break_targets",
+  "targets"
+ ],
+ "fields": [
+  {
+   "fieldname": "rule_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Rule Name",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Enabled"
+  },
+  {
+   "fieldname": "target_doctype",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Target DocType",
+   "options": "DocType",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_trigger",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Field Value Changes",
+   "fieldname": "trigger_on",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Trigger On",
+   "options": "Field Value Changes\nOn Submit\nOn Create",
+   "reqd": 1
+  },
+  {
+   "depends_on": "eval:doc.trigger_on == 'Field Value Changes'",
+   "fieldname": "watch_field",
+   "fieldtype": "Autocomplete",
+   "label": "Watch Field",
+   "mandatory_depends_on": "eval:doc.trigger_on == 'Field Value Changes'"
+  },
+  {
+   "depends_on": "eval:doc.trigger_on == 'Field Value Changes'",
+   "fieldname": "from_value",
+   "fieldtype": "Autocomplete",
+   "in_list_view": 1,
+   "label": "From Value",
+   "mandatory_depends_on": "eval:doc.trigger_on == 'Field Value Changes'"
+  },
+  {
+   "depends_on": "eval:doc.trigger_on == 'Field Value Changes'",
+   "fieldname": "target_value",
+   "fieldtype": "Autocomplete",
+   "in_list_view": 1,
+   "label": "To Value",
+   "mandatory_depends_on": "eval:doc.trigger_on == 'Field Value Changes'"
+  },
+  {
+   "fieldname": "section_break_targets",
+   "fieldtype": "Section Break",
+   "label": "Printers & Formats"
+  },
+  {
+   "fieldname": "targets",
+   "fieldtype": "Table",
+   "label": "Targets",
+   "options": "Print Trigger Target",
+   "reqd": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-08 21:11:09.137668",
+ "modified_by": "Administrator",
+ "module": "Printer Integration",
+ "name": "Print Trigger Rule",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

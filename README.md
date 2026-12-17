@@ -41,8 +41,25 @@ printer_integration_raw_print_formats = ["overhaul/raw_print_format"]
 Printer Integration installs those formats while it is installed, also when the other app is
 installed later, and removes them when it is uninstalled. The other apps' HTML formats do not need it.
 
+## Requirements
+
+- Frappe `version-16` (ERPNext is not required)
+- The server must reach each printer's LAN address on its port. When the server is not on the
+  shop's network, route the shop's LAN to it, for example with a Tailscale subnet router.
+
+## Install
+
+```bash
+bench get-app https://github.com/alphaseneca/printer-integration.git --branch main
+bench --site <site> install-app printer_integration
+```
+
 ## Security Model
 
 - **SSRF Prevention:** Only strict RFC1918 private LAN IPv4 addresses (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, excluding broadcast addresses) are permitted—loopback, CGNAT (`100.64.0.0/10`), link-local metadata (`169.254.169.254`), multicast, and public IPs are rejected both on save and before socket creation.
 - **Permission Enforcement:** Printing verifies user authentication, `read` and `print` permissions on the target document, and format/DocType matching before rendering or sending bytes.
 - **Bounds & Input Sanitization:** Control characters are stripped from hardware test payloads, and copies (`1–5`), targets per rule (`1–5`), timeouts (`1–15s`), and payload sizes (`<= 512 KB`) are strictly bounded.
+
+## License
+
+GNU General Public License v3.0. See [license.txt](license.txt).

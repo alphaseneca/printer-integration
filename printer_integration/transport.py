@@ -12,9 +12,8 @@ from printer_integration.printer_integration.doctype.network_printer.network_pri
 
 MAX_PAYLOAD_BYTES = 512 * 1024
 MAX_COPIES = 5
-LABEL_PRINTER_TYPES = ("TSPL", "ZPL", "EPL", "DPL", "CPCL")
+LABEL_PRINTER_TYPES = ("TSPL",)
 RECEIPT_PRINTER_TYPE = "ESC/POS"
-DOTS_PER_MM = 8
 
 
 def _sanitize_label(value: str) -> str:
@@ -77,30 +76,6 @@ def build_test_payload(printer) -> str:
 			f'TEXT 30,80,"2",0,1,1,"{host}:{port} TSPL {width}x{height}mm"\r\n'
 			"PRINT 1\r\n"
 		)
-	if ptype == "ZPL":
-		return f"^XA^MD{density}^FO30,30^A0N,28,28^FD{name}^FS^FO30,70^A0N,24,24^FD{host}:{port} ZPL {width}x{height}mm^FS^XZ\n"
-	if ptype == "EPL":
-		w_dots = width * DOTS_PER_MM
-		h_dots = height * DOTS_PER_MM
-		g_dots = gap * DOTS_PER_MM
-		return (
-			f"\nN\nq{w_dots}\nQ{h_dots},{g_dots}\n"
-			f"D{min(15, density)}\n"
-			f'A30,30,0,3,1,1,N,"{name}"\n'
-			f'A30,80,0,2,1,1,N,"{host}:{port} EPL {width}x{height}mm"\n'
-			"P1\n"
-		)
-	if ptype == "DPL":
-		return (
-			f"\x02L\nD11\nH{min(20, max(0, density))}\n"
-			f"121100001000030{name}\n"
-			f"121100000600030{host}:{port} DPL {width}x{height}mm\n"
-			"Q0001\nE\n"
-		)
-	if ptype == "CPCL":
-		return f"! 0 200 200 {max(120, height * DOTS_PER_MM)} 1\nTEXT 4 0 30 40 {name}\nTEXT 4 0 30 90 {host}:{port} CPCL OK\nPRINT\n"
-	if ptype == "Raw":
-		return f"{name}\n{host}:{port}\nServer LAN Raw Test OK\n\n\n"
 	return f"\x1b@\x1ba\x01{name}\n{host}:{port}\nServer LAN Test OK ({width}mm)\n\n\n\x1dVB\x00"
 
 

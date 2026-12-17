@@ -281,30 +281,6 @@ class TestPrinterIntegration(IntegrationTestCase):
 
 		self.assertEqual(apply_printer_options(printer, "CLS\nPRINT 1\n"), b"CLS\r\nPRINT 1\r\n")
 
-		epl_saved = save_printer(
-			printer_name="_Test EPL Sticker",
-			host="192.168.1.205",
-			printer_type="EPL",
-			is_default=0,
-		)["printer"]
-		self.assertEqual((epl_saved["paper_width_mm"], epl_saved["paper_height_mm"]), (60, 40))
-		epl_payload = build_test_payload(frappe.get_doc("Network Printer", epl_saved["name"]))
-		self.assertIn("q480\nQ320,24\n", epl_payload)
-		self.assertIn("EPL 60x40mm", epl_payload)
-		self.assertTrue(epl_payload.endswith("P1\n"))
-
-		dpl_saved = save_printer(
-			printer_name="_Test DPL Sticker",
-			host="192.168.1.206",
-			printer_type="DPL",
-			is_default=0,
-		)["printer"]
-		self.assertEqual((dpl_saved["paper_width_mm"], dpl_saved["paper_height_mm"]), (60, 40))
-		dpl_payload = build_test_payload(frappe.get_doc("Network Printer", dpl_saved["name"]))
-		self.assertTrue(dpl_payload.startswith("\x02L\n"))
-		self.assertIn("DPL 60x40mm", dpl_payload)
-		self.assertTrue(dpl_payload.endswith("Q0001\nE\n"))
-
 		esc_printer = _make_printer(
 			printer_name="_Test Server TCP Printer",
 			host="192.168.1.203",

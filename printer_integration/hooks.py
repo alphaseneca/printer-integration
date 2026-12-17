@@ -45,8 +45,5 @@ jinja = {
 	"methods": [
 		"printer_integration.escpos.escpos_receipt",
 		"printer_integration.tspl.tspl_label",
-		"printer_integration.cpcl.cpcl_label",
-		"printer_integration.zpl.zpl_label",
-		"printer_integration.epl.epl_label",
 	]
 }

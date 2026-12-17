@@ -1,7 +1,7 @@
-"""Label layout shared by every label printer language.
+"""Label layout for label printers.
 
-Other apps describe a label once, as a dict, and each language module (`tspl`, `cpcl`, ...) writes it in
-its own commands. Positions and sizes are in dots (8 dots per mm at 203 dpi). A label is a dict:
+Other apps describe a label once, as a dict, and the language module (`tspl`) writes it in its
+commands. Positions and sizes are in dots (8 dots per mm at 203 dpi). A label is a dict:
 
 - width_mm, height_mm, gap_mm (default 3), density (default 8, used where the language sets it per label)
 - elements: a list of dicts with a "type":

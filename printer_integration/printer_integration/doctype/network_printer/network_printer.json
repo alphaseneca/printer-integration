@@ -41,7 +41,7 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Printer Type",
-   "options": "ESC/POS\nTSPL\nZPL\nEPL\nDPL\nCPCL\nRaw",
+   "options": "ESC/POS\nTSPL",
    "reqd": 1
   },
   {
@@ -104,7 +104,7 @@
   },
   {
    "default": "3",
-   "depends_on": "eval:['TSPL','ZPL','EPL','DPL'].includes(doc.printer_type)",
+   "depends_on": "eval:doc.printer_type==='TSPL'",
    "fieldname": "gap_mm",
    "fieldtype": "Int",
    "label": "Label Gap (mm)"
@@ -115,7 +115,7 @@
   },
   {
    "default": "0",
-   "depends_on": "eval:['TSPL','ZPL','EPL','DPL','CPCL'].includes(doc.printer_type)",
+   "depends_on": "eval:doc.printer_type==='TSPL'",
    "fieldname": "direction",
    "fieldtype": "Select",
    "label": "Print Direction",
@@ -156,7 +156,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-09 15:00:00.000000",
+ "modified": "2026-12-17 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Printer Integration",
  "name": "Network Printer",

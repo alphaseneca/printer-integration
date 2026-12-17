@@ -3,12 +3,9 @@ import re
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from printer_integration.cpcl import cpcl_label
-from printer_integration.epl import epl_label
 from printer_integration.escpos import COLUMNS, escpos_receipt
 from printer_integration.raw_print_formats import _format_files
 from printer_integration.tspl import _fit, chars_per_line, code128_modules, tspl_label
-from printer_integration.zpl import zpl_label
 
 LANE = 290
 
@@ -122,102 +119,6 @@ class TestTsplLabel(IntegrationTestCase):
 	def test_code128_width_packs_digit_runs(self):
 		self.assertEqual(code128_modules("ABC"), 11 * 5 + 13)
 		self.assertEqual(code128_modules("100142"), 11 * (4 + 2) + 13)
-
-
-class TestCpclLabel(IntegrationTestCase):
-	def test_label_session_elements_and_line_endings(self):
-		label = cpcl_label(
-			{
-				"width_mm": 60,
-				"height_mm": 40,
-				"elements": [
-					{"type": "bar", "x": 316, "y": 16, "width": 2, "height": 200},
-					{
-						"type": "text",
-						"x": 16,
-						"y": 184,
-						"width": LANE,
-						"text": "Price !<DATE",
-						"options": [{"font": "2"}],
-					},
-					{"type": "code128", "x": 16, "y": 80, "width": 312, "height": 96, "value": "10014234"},
-					{
-						"type": "qr",
-						"x": 328,
-						"y": 16,
-						"width": 136,
-						"bottom": 304,
-						"data": "BEGIN:VCARD\nENDQR\r\nEND:VCARD",
-						"caption": "Technical Support",
-					},
-				],
-			}
-		)
-		self.assertTrue(label.startswith("! 0 200 200 320 1\r\nPAGE-WIDTH 480\r\n"))
-		self.assertTrue(label.endswith("FORM\r\nPRINT\r\n"))
-		self.assertNotIn("\n", label.replace("\r\n", ""))
-		# A two-dot bar is a straight line one dot thicker than its base line.
-		self.assertIn("LINE 316 16 316 216 1\r\n", label)
-		self.assertIn("TEXT 7 0 16 184 Price ! <DATE\r\n", label)
-		self.assertIn("BARCODE 128 3 1 96 37 80 10014234\r\n", label)
-		# Only the closing line reads ENDQR; the one in the data is moved off the line start.
-		self.assertIn("A,BEGIN:VCARD\r\n ENDQR\r\nEND:VCARD\r\nENDQR\r\n", label)
-		self.assertEqual(label.count("\r\nENDQR\r\n"), 1)
-
-	def test_text_fits_the_lane_in_cpcl_fonts(self):
-		from printer_integration.cpcl import WRITER
-
-		font, lines = WRITER._fit({"text": "Shree Krishna Hardware & Electricals", "fonts": ["3", "2"]}, LANE)
-		self.assertTrue(all(len(line) * WRITER.font(font).width <= LANE for line in lines))
-
-
-def _sample_label(text: str, value: str, data: str) -> dict:
-	return {
-		"width_mm": 60,
-		"height_mm": 40,
-		"elements": [
-			{"type": "bar", "x": 316, "y": 16, "width": 2, "height": 200},
-			{"type": "text", "x": 16, "y": 184, "width": LANE, "text": text, "options": [{"font": "2"}]},
-			{"type": "code128", "x": 16, "y": 80, "width": 312, "height": 96, "value": value},
-			{
-				"type": "qr",
-				"x": 328,
-				"y": 16,
-				"width": 136,
-				"bottom": 304,
-				"data": data,
-				"caption": "Support",
-			},
-		],
-	}
-
-
-class TestZplLabel(IntegrationTestCase):
-	def test_label_format_fields_and_escapes(self):
-		label = zpl_label(_sample_label("A^B~C_D\\E", "10014234", "BEGIN:VCARD\r\nFN:A^B\r\nEND:VCARD"))
-		self.assertTrue(label.startswith("^XA\r\n^PW480\r\n^LL320\r\n"))
-		self.assertTrue(label.endswith("^PQ1\r\n^XZ\r\n"))
-		self.assertIn("^FO316,16^GB2,200,2^FS", label)
-		self.assertIn("^FO16,184^ADN,18,10^FH^FDA_5EB_7EC_5FD E^FS", label)
-		self.assertIn("^FO37,80^BY3^BCN,96,N,N,N,A^FH^FD10014234^FS", label)
-		self.assertRegex(label, r"\^BQN,2,\d,[LM]\^FH\^FD[LM]A,BEGIN:VCARD_0D_0AFN:A_5EB_0D_0AEND:VCARD\^FS")
-		# Field data never holds a raw command prefix or line break.
-		for line in label.split("\r\n"):
-			for field in line.split("^FD")[1:]:
-				self.assertNotRegex(field.split("^FS")[0], r"[\^~\r\n]")
-
-
-class TestEplLabel(IntegrationTestCase):
-	def test_label_commands_escapes_and_no_qr(self):
-		label = epl_label(_sample_label('Item "A" \\ B', '100"14', "BEGIN:VCARD"))
-		self.assertTrue(label.startswith("\r\nN\r\nq480\r\nQ320,24\r\n"))
-		self.assertTrue(label.endswith("P1\r\n"))
-		self.assertIn("LO316,16,2,200\r\n", label)
-		self.assertIn('A16,184,0,3,1,1,N,"Item \\"A\\" \\\\ B"\r\n', label)
-		self.assertIn('0,1,3,6,96,N,"100\\"14"\r\n', label)
-		# The guide offers QR only on Japanese models, so neither the code nor its caption prints.
-		self.assertNotIn("VCARD", label)
-		self.assertNotIn("Support", label)
 
 
 class TestRawPrintFormats(IntegrationTestCase):

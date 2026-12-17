@@ -9,7 +9,7 @@ import frappe
 from frappe import _
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
-PRINTER_LANGUAGES = ("ESC/POS", "TSPL", "ZPL", "EPL", "DPL", "CPCL")
+PRINTER_LANGUAGES = ("ESC/POS", "TSPL")
 
 CUSTOM_FIELDS = {
 	"Print Format": [

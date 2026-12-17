@@ -58,11 +58,11 @@ frappe.provide("printer_integration");
               fieldname: "printer_type",
               fieldtype: "Select",
               label: __("Printer Language / Type"),
-              options: ["ESC/POS", "TSPL", "ZPL", "EPL", "DPL", "CPCL", "Raw"],
+              options: ["ESC/POS", "TSPL"],
               default: existing.printer_type || "ESC/POS",
               reqd: 1,
               change() {
-                const is_label = ["TSPL", "ZPL", "EPL", "DPL", "CPCL"].includes(
+                const is_label = ["TSPL"].includes(
                   dialog.get_value("printer_type")
                 );
                 if (!existing.name) {

@@ -6,7 +6,7 @@ frappe.ui.form.on("Network Printer", {
   },
   printer_type(frm) {
     if (!frm.is_new()) return;
-    const is_label = ["TSPL", "ZPL", "EPL", "DPL", "CPCL"].includes(
+    const is_label = ["TSPL"].includes(
       frm.doc.printer_type
     );
     frm.set_value("paper_width_mm", is_label ? 60 : 80);

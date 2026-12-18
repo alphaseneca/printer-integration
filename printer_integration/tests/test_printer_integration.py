@@ -215,7 +215,7 @@ class TestPrinterIntegration(IntegrationTestCase):
 		p2.reload()
 		self.assertEqual((p2.is_default, label_default.is_default), (1, 1))
 
-		scoped_pf = _make_raw_pf("_Test Scoped Format Raw")
+		scoped_pf = _make_raw_pf("_Test Scoped Format")
 		scoped = _make_printer(
 			printer_name="_Test Scoped Format",
 			host="10.0.0.45",
@@ -242,8 +242,8 @@ class TestPrinterIntegration(IntegrationTestCase):
 				"html": "<div>{{ doc.name }}</div>",
 			}
 		).insert(ignore_permissions=True)
-		note_pf = _make_raw_pf("_Test Guard Note Raw", doc_type="Note")
-		todo_pf = _make_raw_pf("_Test Guard ToDo Raw", doc_type="ToDo")
+		note_pf = _make_raw_pf("_Test Guard Note", doc_type="Note")
+		todo_pf = _make_raw_pf("_Test Guard ToDo", doc_type="ToDo")
 
 		for bad_copies in (0, -1, 6, 100):
 			with self.assertRaises(frappe.ValidationError):
@@ -291,7 +291,7 @@ class TestPrinterIntegration(IntegrationTestCase):
 			is_default=1,
 		)
 		raw_pf = _make_raw_pf(
-			"_Test ToDo TCP Raw",
+			"_Test ToDo TCP",
 			doc_type="ToDo",
 			raw_commands="\x1b@TODO:{{ doc.name }}\n\n\x1dV\x42\x00",
 		)
@@ -360,12 +360,12 @@ class TestPrinterIntegration(IntegrationTestCase):
 		)
 		disabled_printer = _make_printer(printer_name="_Test Disabled Trigger", enabled=0)
 		esc_pf = _make_raw_pf(
-			"_Test ToDo ESC Raw", doc_type="ToDo", raw_commands="ESC:{{ doc.name }}:{{ doc.status }}"
+			"_Test ToDo ESC", doc_type="ToDo", raw_commands="ESC:{{ doc.name }}:{{ doc.status }}"
 		)
 		tspl_pf = _make_raw_pf(
-			"_Test ToDo TSPL Raw", doc_type="ToDo", raw_commands="TSPL:{{ doc.name }}:{{ doc.status }}"
+			"_Test ToDo TSPL", doc_type="ToDo", raw_commands="TSPL:{{ doc.name }}:{{ doc.status }}"
 		)
-		other_pf = _make_raw_pf("_Test Note Wrong DocType Raw", doc_type="Note")
+		other_pf = _make_raw_pf("_Test Note Wrong DocType", doc_type="Note")
 
 		with self.assertRaises(frappe.ValidationError):
 			frappe.get_doc(

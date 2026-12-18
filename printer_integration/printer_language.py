@@ -1,6 +1,6 @@
-"""The printer language of a Raw Print Format, so its commands go only to a printer that understands them.
+"""The printer language of a printer command format, so its commands go only to a printer that understands them.
 
-A TSPL label sent to an ESC/POS receipt printer prints as garbage, so a Raw Print Format names its
+A TSPL label sent to an ESC/POS receipt printer prints as garbage, so a printer command format names its
 language in **Printer Language**, and a print goes only to a Network Printer of that type. A format
 without a language may go to any printer, as before.
 """

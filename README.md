@@ -7,22 +7,22 @@ Standalone on-premise LAN network printing and document trigger automation for F
 - **Direct Server-Side LAN Dispatch:** Transmits raw `ESC/POS` (receipts) and `TSPL` (labels) commands over TCP (`port 9100`) from the on-premise Frappe server to printers on the shop LAN, so desktop browsers, mobile devices, and background jobs can print without client software.
 - **`Network Printer` DocType:** Configures receipt and label printers with paper width/height, label gap, print direction, darkness density, auto-cut, and cash drawer kick controls.
 - **DocType-Driven `Print Trigger Rule` Automation:** Dispatches single or multi-printer jobs automatically on document creation, submission, or state/field transitions with dynamic field and value dropdowns populated from the target DocType and active Workflow.
-- **Decoupled Desk & POS Integration:** Intercepts raw `Print Format` jobs (`raw_printing = 1`) cleanly at the Frappe `PrintView` and `frappe.utils.print` layer while leaving HTML/PDF formats and external apps completely independent.
+- **Decoupled Desk & POS Integration:** Intercepts `Print Format` jobs with Frappe's **Raw Printing** ticked cleanly at the Frappe `PrintView` and `frappe.utils.print` layer while leaving HTML/PDF formats and external apps completely independent.
 
 ## Configuration
 
 1. Open **Printer Integration** (`/desk/printer-integration`).
 2. Create a **Network Printer** with its private RFC1918 LAN IPv4 address (for example `192.168.1.203`) and port (default `9100`), then click **Test Print**.
 3. Optionally create **Print Trigger Rules** to route specific DocType status or workflow transitions to one or more target `(Printer, Print Format, Copies)` rows. A **Field Value Changes** rule names the field, the **From Value** and the **To Value**; it prints only when the field changes from exactly one to the other.
-4. For POS or Desk forms, choose a Raw **Print Format** (such as `POS Receipt 80mm Raw` or `Overhaul Service Receipt Raw`) and print normally.
+4. For POS or Desk forms, choose a printer command **Print Format** (such as `POS Receipt 80mm ESC POS` or `Overhaul Service Receipt ESC POS`) and print normally.
 
 ### Which printer prints a format
 
-- A Raw Print Format names its **Printer Language** (ESC/POS for receipts, TSPL for labels). It prints only on a Network Printer of that type, so a label never goes to a receipt printer. The Raw formats that other apps ship have it set.
+- A printer command format names its **Printer Language** (ESC/POS for receipts, TSPL for labels). It prints only on a Network Printer of that type, so a label never goes to a receipt printer. The printer command formats that other apps ship have it set.
 - List a format in a Network Printer's **Print Formats** table to send it to that printer every time. A format can be listed on one printer only.
 - Any other format goes to the **Default Printer** of its language. Each printer type has its own default, so a receipt printer and a label printer can both be default.
 
-## Raw print formats from other apps
+## Printer command formats from other apps
 
 Printer Integration writes the printer commands for receipts (ESC/POS) and labels (TSPL). Other apps
 describe only what to print, through Jinja methods:
@@ -32,10 +32,10 @@ describe only what to print, through Jinja methods:
   Code 128 barcode, QR code), positioned in dots at 203 dpi (`label_layout.py`). Commands follow the
   TSC TSPL/TSPL2 Programming Manual.
 
-An app lists the folders of its Raw print formats in its hooks:
+An app lists the folders of its printer command formats in its hooks:
 
 ```python
-printer_integration_raw_print_formats = ["overhaul/raw_print_format"]
+printer_integration_command_print_formats = ["overhaul/command_print_format"]
 ```
 
 Printer Integration installs those formats while it is installed, also when the other app is

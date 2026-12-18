@@ -3,7 +3,7 @@ name = "printer_integration"
 authors = [
     { name = "alphaseneca", email = "87013161+alphaseneca@users.noreply.github.com"}
 ]
-description = "On-prem server-side LAN raw network printing and trigger automation for Frappe and ERPNext"
+description = "On-prem server-side LAN network printing and trigger automation for Frappe and ERPNext"
 requires-python = ">=3.14"
 readme = "README.md"
 license = "GPL-3.0-only"

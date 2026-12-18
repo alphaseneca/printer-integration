@@ -1,7 +1,7 @@
 app_name = "printer_integration"
 app_title = "Printer Integration"
 app_publisher = "alphaseneca"
-app_description = "On-prem server-side LAN raw network printing and trigger automation for Frappe and ERPNext"
+app_description = "On-prem server-side LAN network printing and trigger automation for Frappe and ERPNext"
 app_email = "87013161+alphaseneca@users.noreply.github.com"
 app_license = "GPL-3.0-only"
 app_logo_url = "/assets/printer_integration/images/printer_integration.svg"
@@ -33,11 +33,11 @@ doc_events = {
 	}
 }
 
-after_install = "printer_integration.raw_print_formats.after_install"
-after_migrate = "printer_integration.raw_print_formats.after_migrate"
-after_app_install = "printer_integration.raw_print_formats.after_app_install"
+after_install = "printer_integration.command_print_formats.after_install"
+after_migrate = "printer_integration.command_print_formats.after_migrate"
+after_app_install = "printer_integration.command_print_formats.after_app_install"
 before_uninstall = [
-	"printer_integration.raw_print_formats.before_uninstall",
+	"printer_integration.command_print_formats.before_uninstall",
 	"printer_integration.uninstall.before_uninstall",
 ]
 

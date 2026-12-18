@@ -82,7 +82,7 @@ def build_test_payload(printer) -> str:
 def send_raw_to_printer(printer, raw_commands: str, copies: int = 1) -> int:
 	"""Open a direct server-side TCP socket to a validated LAN printer and transmit raw bytes."""
 	if not isinstance(raw_commands, str):
-		frappe.throw(_("Raw print commands must be a string."))
+		frappe.throw(_("Printer commands must be a string."))
 	host = validate_lan_printer_ip(printer.host)
 	port = validate_printer_port(printer.port)
 	timeout = max(1, min(15, cint(getattr(printer, "timeout_seconds", 5)) or 5))

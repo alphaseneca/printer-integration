@@ -1,10 +1,10 @@
-"""Raw print formats of other apps, installed only while Printer Integration is installed.
+"""Printer command formats of other apps, installed only while Printer Integration is installed.
 
-A Raw format renders with this app's Jinja methods (`tspl_label`, `escpos_receipt`), so it cannot work
+A printer command format renders with this app's Jinja methods (`tspl_label`, `escpos_receipt`), so it cannot work
 without this app. An app lists the folders of such formats in its hooks, in the layout Frappe uses
 for print formats (`<folder>/<format>/<format>.json`), as paths inside its package:
 
-	printer_integration_raw_print_formats = ["overhaul/raw_print_format"]
+	printer_integration_command_print_formats = ["overhaul/command_print_format"]
 
 The formats keep their app's module, so uninstalling that app removes them as usual.
 """
@@ -16,7 +16,7 @@ from frappe.modules.import_file import import_file_by_path
 
 from printer_integration.printer_language import make_printer_language_field
 
-HOOK = "printer_integration_raw_print_formats"
+HOOK = "printer_integration_command_print_formats"
 APP_NAME = "printer_integration"
 
 

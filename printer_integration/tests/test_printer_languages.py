@@ -4,7 +4,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from printer_integration.escpos import COLUMNS, escpos_receipt
-from printer_integration.raw_print_formats import _format_files
+from printer_integration.command_print_formats import _format_files
 from printer_integration.tspl import _fit, chars_per_line, code128_modules, tspl_label
 
 LANE = 290

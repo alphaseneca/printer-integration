@@ -21,7 +21,12 @@ def company_contact() -> frappe._dict:
 def vcard(contact: dict) -> str:
 	"""A vCard 3.0 (RFC 2426) with the name and phone numbers only, so the QR code stays small enough
 	to print with large cells that a phone camera reads at a glance."""
-	lines = ["BEGIN:VCARD", "VERSION:3.0", f"N:{_escape(contact['name'])};;;;", f"FN:{_escape(contact['name'])}"]
+	lines = [
+		"BEGIN:VCARD",
+		"VERSION:3.0",
+		f"N:{_escape(contact['name'])};;;;",
+		f"FN:{_escape(contact['name'])}",
+	]
 	lines.extend(f"TEL:{_escape(phone)}" for phone in contact["phones"])
 	lines.append("END:VCARD")
 	return "\r\n".join(lines)

@@ -4,7 +4,15 @@ from frappe.tests import IntegrationTestCase
 from printer_integration.command_print_formats import _format_files
 from printer_integration.company_contact import vcard
 from printer_integration.escpos import COLUMNS, escpos, escpos_barcode, escpos_lines, escpos_pair, escpos_text
-from printer_integration.tspl import code128_modules, tspl_barcode, tspl_center, tspl_font, tspl_lines, tspl_qr, tspl_text
+from printer_integration.tspl import (
+	code128_modules,
+	tspl_barcode,
+	tspl_center,
+	tspl_font,
+	tspl_lines,
+	tspl_qr,
+	tspl_text,
+)
 
 TEMPLATE = """{{ escpos("init", "center", "bold") }}{{ escpos_text(name) }}{{ escpos("bold_off") }}
 {% for line in escpos_lines(note) -%}
@@ -17,7 +25,9 @@ TEMPLATE = """{{ escpos("init", "center", "bold") }}{{ escpos_text(name) }}{{ es
 
 class TestEscPos(IntegrationTestCase):
 	def test_text_is_printable_ascii_without_html_or_control_bytes(self):
-		self.assertEqual(escpos_text("Walk-In <b>Customer</b>\x1b@ \u20a8 5\u2014ok"), "Walk-In Customer @ Rs. 5-ok")
+		self.assertEqual(
+			escpos_text("Walk-In <b>Customer</b>\x1b@ \u20a8 5\u2014ok"), "Walk-In Customer @ Rs. 5-ok"
+		)
 		self.assertEqual(escpos_text("A" * 60, 10), "A" * 10)
 
 	def test_lines_and_pairs_fit_the_columns(self):

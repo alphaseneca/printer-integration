@@ -51,8 +51,7 @@ def install_formats(app: str) -> None:
 		data = frappe.get_file_json(path)
 		if frappe.db.exists("Print Format", data["name"]):
 			continue
-		with open(path.removesuffix(".json") + ".jinja") as commands:
-			data["raw_commands"] = commands.read()
+		data["raw_commands"] = frappe.read_file(path.removesuffix(".json") + ".jinja", raise_not_found=True)
 		frappe.get_doc({**data, "standard": "No"}).insert(ignore_permissions=True)
 
 

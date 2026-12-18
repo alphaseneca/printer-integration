@@ -14,7 +14,7 @@ Standalone on-premise LAN network printing and document trigger automation for F
 1. Open **Printer Integration** (`/desk/printer-integration`).
 2. Create a **Network Printer** with its private RFC1918 LAN IPv4 address (for example `192.168.1.203`) and port (default `9100`), then click **Test Print**.
 3. Optionally create **Print Trigger Rules** to route specific DocType status or workflow transitions to one or more target `(Printer, Print Format, Copies)` rows. A **Field Value Changes** rule names the field, the **From Value** and the **To Value**; it prints only when the field changes from exactly one to the other.
-4. For POS or Desk forms, choose a printer command **Print Format** (such as `POS Receipt 80mm ESC POS` or `Overhaul Service Receipt ESC POS`) and print normally.
+4. For POS or Desk forms, choose a printer command **Print Format** (such as `Overhaul Service Receipt ESC POS`) and print normally.
 
 ### Which printer prints a format
 
@@ -22,24 +22,40 @@ Standalone on-premise LAN network printing and document trigger automation for F
 - List a format in a Network Printer's **Print Formats** table to send it to that printer every time. A format can be listed on one printer only.
 - Any other format goes to the **Default Printer** of its language. Each printer type has its own default, so a receipt printer and a label printer can both be default.
 
+## Editing a printer command format
+
+A printer command format's **Raw Commands** are its ESC/POS or TSPL commands, written as a Jinja
+template: open the format in **Print Format** and change the text, positions, fonts and fields there.
+Printer Integration adds Jinja helpers for what a template cannot write by hand:
+
+| Helper | Gives |
+|---|---|
+| `escpos("init", "center", "bold", ...)` | ESC/POS commands by name: `init`, `left`, `center`, `right`, `bold`, `bold_off`, `double`, `normal`, `cut` |
+| `escpos_text(value)`, `escpos_lines(value, 48)` | Text as printable ASCII on one line, or wrapped to 48 characters (80 mm paper, font A) |
+| `escpos_pair(left, right)` | Left and right text on one 48-character line |
+| `escpos_barcode(value)` | The ESC/POS commands for a Code 128 barcode |
+| `printable_money(amount, currency)` | The amount with the Currency's symbol, or its code when a printer cannot print the symbol |
+| `tspl_text(value, 120)` | Text safe inside a TSPL string |
+| `tspl_font(value, ["3", "2"], 290)`, `tspl_lines(value, font, 290, 2)` | The largest font in which text fits a lane of 290 dots, and the text wrapped to it |
+| `tspl_center(text, font, x, width)` | The x that centres text in a lane |
+| `tspl_barcode(value, width)`, `tspl_qr(value, size)` | How a Code 128 barcode or QR code fits: value, module width, offset or cell size |
+| `company_contact()`, `vcard(contact)` | The default company's name and phone numbers, and their contact card for a QR code |
+
+TSPL commands follow the TSC TSPL/TSPL2 Programming Manual and are placed in dots at 203 dpi
+(8 dots per mm). Each line of a TSPL format is sent with CR LF.
+
 ## Printer command formats from other apps
 
-Printer Integration writes the printer commands for receipts (ESC/POS) and labels (TSPL). Other apps
-describe only what to print, through Jinja methods:
-
-- `escpos_receipt(blocks)`: an 80 mm receipt from a list of blocks (heading, text, pair, rule, barcode).
-- `tspl_label(label)`: a label from its size and a list of elements (text, stack of text, bar,
-  Code 128 barcode, QR code), positioned in dots at 203 dpi (`label_layout.py`). Commands follow the
-  TSC TSPL/TSPL2 Programming Manual.
-
-An app lists the folders of its printer command formats in its hooks:
+An app ships printer command formats in the layout Frappe uses for print formats, with the commands
+in a `.jinja` file beside each format's JSON, and lists their folders in its hooks:
 
 ```python
 printer_integration_command_print_formats = ["overhaul/command_print_format"]
 ```
 
-Printer Integration installs those formats while it is installed, also when the other app is
-installed later, and removes them when it is uninstalled. The other apps' HTML formats do not need it.
+Printer Integration creates each format once, as an ordinary Print Format that the business can edit,
+also when the other app is installed later. An update never overwrites it. Uninstalling either app
+removes its formats.
 
 ## Requirements
 

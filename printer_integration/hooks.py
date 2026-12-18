@@ -43,7 +43,19 @@ before_uninstall = [
 
 jinja = {
 	"methods": [
-		"printer_integration.escpos.escpos_receipt",
-		"printer_integration.tspl.tspl_label",
+		"printer_integration.escpos.escpos",
+		"printer_integration.escpos.escpos_text",
+		"printer_integration.escpos.escpos_lines",
+		"printer_integration.escpos.escpos_pair",
+		"printer_integration.escpos.escpos_barcode",
+		"printer_integration.escpos.printable_money",
+		"printer_integration.tspl.tspl_text",
+		"printer_integration.tspl.tspl_font",
+		"printer_integration.tspl.tspl_lines",
+		"printer_integration.tspl.tspl_center",
+		"printer_integration.tspl.tspl_barcode",
+		"printer_integration.tspl.tspl_qr",
+		"printer_integration.company_contact.company_contact",
+		"printer_integration.company_contact.vcard",
 	]
 }

@@ -1,80 +1,89 @@
-"""TSPL labels (TSC printers and TSPL clones), written from the label dict described in `label_layout`.
+"""Jinja helpers for TSPL label formats (TSC printers and TSPL clones).
 
-Print formats call `tspl_label(label)` through the Jinja hook, so an app that ships a label never writes
-printer commands itself. Commands from the TSC TSPL/TSPL2 Programming Manual.
+A label format's Raw Commands are its TSPL commands (TSC TSPL/TSPL2 Programming Manual), placed in dots
+at 203 dpi (8 dots per mm). These helpers keep text to what the printer prints, and place text, Code 128
+barcodes and QR codes by their printed width, which a template cannot know:
+
+	TEXT {{ tspl_center(name, "3", 16, 290) }},16,"3",0,1,1,"{{ name }}"
+	{%- set code = tspl_barcode(doc.name, 290) %}
+	BARCODE {{ 16 + code.offset }},80,"128",96,0,0,{{ code.narrow }},{{ code.narrow * 2 }},"{{ code.value }}"
 """
 
-from typing import ClassVar
+import re
+import textwrap
 
-from printer_integration.label_layout import Font, LabelWriter, code128_modules, fit_qr, qr_modules
+import frappe
+from pyqrcode import create
 
-# Character width and height in dots of the bitmap fonts (TSC TSPL/TSPL2 manual, TEXT command).
-FONT_SIZES = {"1": (8, 12), "2": (12, 20), "3": (16, 24), "4": (24, 32)}
-# The manual notes that font pitch differs between TSPL and TSPL2 printers: lines are fitted with this
-# many extra dots per character, so text never reaches the next lane.
-PITCH_ALLOWANCE = 2
+from printer_integration.escpos import escpos_text
 
-__all__ = ["code128_modules", "fit_qr", "qr_modules", "tspl_label"]
-
-
-class TsplWriter(LabelWriter):
-	FONTS: ClassVar = {
-		(name, scale): Font(name, width + PITCH_ALLOWANCE, height * scale, scale)
-		for name, (width, height) in FONT_SIZES.items()
-		for scale in (1, 2)
-	}
-
-	def header(self, label: dict) -> list[str]:
-		return [
-			f"SIZE {label['width_mm']} mm,{label['height_mm']} mm",
-			f"GAP {label.get('gap_mm', 3)} mm,0 mm",
-			"DIRECTION 0",
-			f"DENSITY {label.get('density', 8)}",
-			"CLS",
-		]
-
-	def footer(self, label: dict) -> list[str]:
-		return ["PRINT 1"]
-
-	def text_command(self, x: int, y: int, font: Font, text: str) -> str:
-		return f'TEXT {x},{y},"{font.spec}",0,1,{font.y_scale},"{text}"'
-
-	def bar_command(self, x: int, y: int, width: int, height: int) -> list[str]:
-		return [f"BAR {x},{y},{width},{height}"]
-
-	def code128_command(self, x: int, y: int, height: int, narrow: int, code: str) -> list[str]:
-		return [f'BARCODE {x},{y},"128",{height},0,0,{narrow},{narrow * 2},"{code}"']
-
-	def qr_command(self, x: int, y: int, ecc: str, cell: int, data: str) -> list[str]:
-		return [f'QRCODE {x},{y},{ecc},{cell},A,0,M2,"{data}"']
-
-	def clean_text(self, text: str) -> str:
-		"""Without the quote and backslash that end a TSPL string."""
-		return text.replace('"', "'").replace("\\", " ")
-
-	def barcode_value(self, value) -> str:
-		return super().barcode_value(str(value or "").replace('"', ""))
-
-	def qr_data(self, value) -> str:
-		"""QRCODE content keeps CR LF (allowed by the TSPL manual); quotes become \\["]."""
-		return super().qr_data(value).replace('"', '\\["]')
+# Character width and height in dots of the bitmap fonts (TSC TSPL/TSPL2 manual, TEXT command). The
+# manual notes that font pitch differs between TSPL and TSPL2 printers: widths carry 2 extra dots, so
+# fitted text never reaches the next lane.
+FONT_WIDTHS = {"1": 10, "2": 14, "3": 18, "4": 26}
+MAX_TEXT_LENGTH = 120
+MAX_BARCODE_LENGTH = 32
 
 
-WRITER = TsplWriter()
+def tspl_text(value, max_len: int = MAX_TEXT_LENGTH) -> str:
+	"""Value as printable ASCII without the quote and backslash that end a TSPL string."""
+	text = escpos_text(value).replace('"', "'").replace("\\", " ")
+	return re.sub(r"\s+", " ", text).strip()[:max_len]
 
 
-def tspl_label(label: dict) -> str:
-	"""TSPL commands for label, each line ending in CR LF."""
-	return WRITER.write(label)
+def tspl_chars(font: str, width: int) -> int:
+	"""Characters of font that fit in width dots."""
+	return width // FONT_WIDTHS[str(font)]
 
 
-def printable_text(value, max_len: int = 120) -> str:
-	return WRITER.printable_text(value, max_len)
+def tspl_font(value, fonts: list[str], width: int, lines: int = 1) -> str:
+	"""The first of fonts (largest first) in which value fits on lines lines of width dots, else the last."""
+	text = tspl_text(value)
+	for font in fonts:
+		if len(textwrap.wrap(text, tspl_chars(font, width), break_long_words=True)) <= lines:
+			return font
+	return fonts[-1]
 
 
-def chars_per_line(font: str, width: int) -> int:
-	return WRITER.chars_per_line(font, width)
+def tspl_lines(value, font: str, width: int, max_lines: int = 1) -> list[str]:
+	"""Value wrapped to width dots in font, at most max_lines lines, the last ending in "..." when text
+	is left over."""
+	per_line = tspl_chars(font, width)
+	wrapped = textwrap.wrap(tspl_text(value), per_line, break_long_words=True)
+	if len(wrapped) > max_lines:
+		rest = " ".join(wrapped[max_lines - 1 :])
+		wrapped = [*wrapped[: max_lines - 1], rest[: per_line - 3].rstrip() + "..."]
+	return wrapped
 
 
-def _fit(block: dict, width: int) -> tuple[str, list[str]]:
-	return WRITER._fit(block, width)
+def tspl_center(text, font: str, x: int, width: int) -> int:
+	"""X at which text in font is centred within x and width dots."""
+	return x + max(0, width - len(str(text or "")) * FONT_WIDTHS[str(font)]) // 2
+
+
+def tspl_barcode(value, width: int) -> frappe._dict:
+	"""Code 128 of value in the widest module (1 to 3 dots) that fits width: value, narrow (module
+	width) and offset (dots from the left of width that centre it)."""
+	code = re.sub(r"[^\x20-\x7e]", "", str(value or "")).replace('"', "").strip()[:MAX_BARCODE_LENGTH]
+	modules = code128_modules(code)
+	narrow = next((n for n in (3, 2) if modules * n <= width), 1)
+	return frappe._dict(value=code, narrow=narrow, offset=max(0, width - modules * narrow) // 2)
+
+
+def tspl_qr(value, max_size: int) -> frappe._dict:
+	"""QR code of value within max_size dots: data (quotes escaped for QRCODE), ecc, cell (1 to 4 dots)
+	and size in dots. Larger cells scan better than more error correction, so L is used when it allows
+	a larger cell than M."""
+	data = re.sub(r"[^\x20-\x7e\r\n]+", " ", str(value or ""))
+	options = [(ecc, 17 + 4 * create(data, error=ecc, encoding="utf-8").version) for ecc in ("M", "L")]
+	ecc, modules = max(options, key=lambda option: max_size // option[1])
+	cell = max(1, min(4, max_size // modules))
+	return frappe._dict(data=data.replace('"', '\\["]'), ecc=ecc, cell=cell, size=modules * cell)
+
+
+def code128_modules(code: str) -> int:
+	"""Upper bound of Code 128 modules: digit runs of 4+ pack two per symbol (subset C) plus a switch."""
+	symbols = 0
+	for run in re.findall(r"\d+|\D+", code):
+		symbols += (len(run) + 1) // 2 + 1 if run.isdigit() and len(run) >= 4 else len(run)
+	return 11 * (symbols + 2) + 13

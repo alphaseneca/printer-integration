@@ -1,132 +1,104 @@
-import re
-
 import frappe
 from frappe.tests import IntegrationTestCase
 
 from printer_integration.command_print_formats import _format_files
-from printer_integration.escpos import COLUMNS, escpos_receipt
-from printer_integration.tspl import _fit, chars_per_line, code128_modules, tspl_label
+from printer_integration.company_contact import vcard
+from printer_integration.escpos import COLUMNS, escpos, escpos_barcode, escpos_lines, escpos_pair, escpos_text
+from printer_integration.tspl import code128_modules, tspl_barcode, tspl_center, tspl_font, tspl_lines, tspl_qr, tspl_text
 
-LANE = 290
+TEMPLATE = """{{ escpos("init", "center", "bold") }}{{ escpos_text(name) }}{{ escpos("bold_off") }}
+{% for line in escpos_lines(note) -%}
+{{ escpos("left") }}{{ line }}
+{% endfor -%}
+{{ escpos("left") }}{{ escpos_pair(_("Total"), printable_money(200, "NPR")) }}
+{{ escpos("center") }}{{ escpos_barcode(code) }}
+{{ escpos("cut") }}"""
 
 
-class TestEscPosReceipt(IntegrationTestCase):
-	def test_receipt_fits_the_columns_and_strips_control_bytes(self):
-		raw = escpos_receipt(
-			[
-				{"type": "heading", "text": "Lab 448"},
-				{"type": "barcode", "value": "ACC-SINV-TEST-0001"},
-				{"type": "pair", "left": "Customer: Walk-In <b>Customer</b>\x1b@", "right": "Sita Sharma"},
-				{"type": "pair", "left": "Grand Total", "right": "NPR 200.00", "bold": True},
-				{"type": "text", "text": "A" * 120},
-				{"type": "rule"},
-				{"type": "text", "text": "Thank you", "align": "center"},
-			]
+class TestEscPos(IntegrationTestCase):
+	def test_text_is_printable_ascii_without_html_or_control_bytes(self):
+		self.assertEqual(escpos_text("Walk-In <b>Customer</b>\x1b@ \u20a8 5\u2014ok"), "Walk-In Customer @ Rs. 5-ok")
+		self.assertEqual(escpos_text("A" * 60, 10), "A" * 10)
+
+	def test_lines_and_pairs_fit_the_columns(self):
+		self.assertTrue(all(len(line) <= COLUMNS for line in escpos_lines("word " * 40)))
+		self.assertEqual(escpos_lines(""), [])
+		pair = escpos_pair("Customer: " + "x" * 60, "Sita Sharma")
+		self.assertEqual(len(pair), COLUMNS)
+		self.assertTrue(pair.endswith(" Sita Sharma"))
+
+	def test_named_commands_and_barcode(self):
+		self.assertEqual(escpos("init", "center", "bold"), "\x1b@\x1ba\x01\x1bE\x01")
+		self.assertEqual(escpos("cut"), "\n\n\x1dV\x42\x00")
+		self.assertRaises(KeyError, escpos, "image")
+		self.assertIn("\x1dkI\x14{BACC-SINV-TEST-0001", escpos_barcode("ACC-SINV-TEST-0001"))
+		self.assertEqual(escpos_barcode("\u0915"), "")
+
+	def test_a_template_renders_with_the_helpers(self):
+		raw = frappe.render_template(
+			TEMPLATE, {"name": "Lab \x1b@448", "note": "Thank you " * 8, "code": "R-1"}
 		)
-		self.assertTrue(raw.startswith("\x1b@"))
+		self.assertTrue(raw.startswith("\x1b@\x1ba\x01\x1bE\x01Lab @448\x1bE\x00\n"))
 		self.assertEqual(raw.count("\x1b@"), 1)
-		self.assertIn("\x1dkI\x14{BACC-SINV-TEST-0001", raw)
-		self.assertIn("\x1bE\x01Grand Total", raw)
-		self.assertNotIn("<b>", raw)
-		self.assertTrue(raw.endswith("\x1dV\x42\x00"))
-		for line in raw.splitlines():
-			if "\x1dkI" in line:
-				continue
-			text = re.sub(r"\x1b(?:@|a.|E.)|\x1d(?:V..|[hwH!].)", "", line)
-			self.assertLessEqual(len(text), COLUMNS, text)
-
-	def test_unknown_block_type_is_refused(self):
-		self.assertRaises(ValueError, escpos_receipt, [{"type": "image"}])
+		self.assertIn("Total", raw)
+		self.assertIn("200.00", raw)
+		self.assertIn("\x1dkI\x05{BR-1", raw)
+		self.assertTrue(raw.endswith("\n\n\n\x1dV\x42\x00"))
 
 
-class TestTsplLabel(IntegrationTestCase):
-	def test_label_header_elements_and_line_endings(self):
-		label = tspl_label(
-			{
-				"width_mm": 60,
-				"height_mm": 40,
-				"elements": [
-					{"type": "bar", "x": 316, "y": 16, "width": 2, "height": 200},
-					{
-						"type": "text",
-						"x": 16,
-						"y": 184,
-						"width": LANE,
-						"align": "center",
-						"text": 'Item "A"',
-						"options": [{"font": "2"}],
-					},
-					{"type": "code128", "x": 16, "y": 80, "width": 312, "height": 96, "value": "10014234"},
-					{
-						"type": "qr",
-						"x": 328,
-						"y": 16,
-						"width": 136,
-						"bottom": 304,
-						"data": 'BEGIN:VCARD\r\nFN:Lab "448"\r\nEND:VCARD',
-						"caption": "Technical Support",
-					},
-				],
-			}
-		)
-		self.assertTrue(
-			label.startswith("SIZE 60 mm,40 mm\r\nGAP 3 mm,0 mm\r\nDIRECTION 0\r\nDENSITY 8\r\nCLS\r\n")
-		)
-		self.assertTrue(label.endswith("PRINT 1\r\n"))
-		self.assertNotIn("\n", label.replace("\r\n", "").replace('\\["]', ""))
-		self.assertIn("BAR 316,16,2,200", label)
-		self.assertIn("\"Item 'A'\"", label)
-		# 90 modules at 3 dots = 270 dots, centred in a 312-dot lane starting at x 16.
-		self.assertIn('BARCODE 37,80,"128",96,0,0,3,6,"10014234"', label)
-		self.assertIn('M2,"BEGIN:VCARD\r\nFN:Lab \\["]448\\["]\r\nEND:VCARD"', label)
-		self.assertIn('"Technical"', label)
+class TestTspl(IntegrationTestCase):
+	def test_text_cannot_end_a_tspl_string(self):
+		self.assertEqual(tspl_text('Item "A" \\ B'), "Item 'A' B")
 
-	def test_text_wraps_or_ends_in_ellipsis_within_the_lane(self):
-		font, lines = _fit(
-			{"text": "Shree Krishna Hardware & Electricals", "fonts": ["3", "2"], "max_lines": 2}, LANE
-		)
-		self.assertEqual((font, len(lines)), ("2", 2))
+	def test_font_and_lines_fit_the_lane(self):
+		self.assertEqual(tspl_font("Short", ["3", "2"], 290), "3")
+		self.assertEqual(tspl_font("Himalaya Service Centre", ["3", "2"], 290), "2")
+		self.assertEqual(tspl_font("x" * 40, ["3", "2"], 290, lines=2), "2")
+		lines = tspl_lines("word " * 30, "2", 290, 2)
+		self.assertEqual(len(lines), 2)
 		self.assertTrue(lines[-1].endswith("..."))
-		self.assertTrue(all(len(line) <= chars_per_line("2", LANE) for line in lines))
-		self.assertEqual(_fit({"text": "Sita Sharma", "fonts": ["3", "2"]}, LANE), ("3", ["Sita Sharma"]))
-		self.assertEqual(_fit({"text": "", "fonts": ["2"]}, LANE), ("2", []))
+		self.assertTrue(all(len(line) <= 290 // 14 for line in lines))
 
-	def test_blocks_of_one_group_share_the_smaller_font(self):
-		label = tspl_label(
-			{
-				"width_mm": 60,
-				"height_mm": 40,
-				"elements": [
-					{
-						"type": "stack",
-						"x": 16,
-						"y": 16,
-						"width": LANE,
-						"blocks": [
-							{"text": "Fridge", "fonts": ["2", "1"], "group": "device"},
-							{
-								"text": "Air Conditioner (Split Inverter)",
-								"fonts": ["2", "1"],
-								"group": "device",
-							},
-						],
-					}
-				],
-			}
-		)
-		self.assertIn('"1",0,1,1,"Fridge"', label)
+	def test_text_barcode_and_qr_are_centred_in_the_lane(self):
+		self.assertEqual(tspl_center("ABCD", "2", 16, 290), 16 + (290 - 4 * 14) // 2)
+		code = tspl_barcode('10014234"', 312)
+		self.assertEqual(code.value, "10014234")
+		self.assertEqual(code.narrow, 3)
+		self.assertEqual(code.offset, (312 - code128_modules("10014234") * 3) // 2)
+		qr = tspl_qr('BEGIN:VCARD\r\nFN:"Lab"\r\nEND:VCARD', 136)
+		self.assertLessEqual(qr.size, 136)
+		self.assertIn('\\["]Lab\\["]', qr.data)
 
 	def test_code128_width_packs_digit_runs(self):
 		self.assertEqual(code128_modules("ABC"), 11 * 5 + 13)
 		self.assertEqual(code128_modules("100142"), 11 * (4 + 2) + 13)
 
 
-class TestRawPrintFormats(IntegrationTestCase):
-	def test_formats_listed_by_installed_apps_are_installed(self):
-		for app in frappe.get_installed_apps():
-			for path in _format_files(app):
-				name = frappe.get_file_json(path)["name"]
-				self.assertTrue(frappe.db.exists("Print Format", name), name)
+class TestCompanyContact(IntegrationTestCase):
+	def test_vcard_escapes_values(self):
+		self.assertEqual(
+			vcard({"name": 'Lab; "448", Ltd', "phones": ["9801234567", "01-5551234"]}),
+			"BEGIN:VCARD\r\nVERSION:3.0\r\n"
+			'N:Lab\\; "448"\\, Ltd;;;;\r\nFN:Lab\\; "448"\\, Ltd\r\n'
+			"TEL:9801234567\r\nTEL:01-5551234\r\nEND:VCARD",
+		)
+
+
+class TestCommandPrintFormats(IntegrationTestCase):
+	def test_formats_listed_by_installed_apps_are_editable_and_kept_on_migrate(self):
+		from printer_integration.command_print_formats import after_migrate
+
+		paths = [path for app in frappe.get_installed_apps() for path in _format_files(app)]
+		for path in paths:
+			name = frappe.get_file_json(path)["name"]
+			self.assertEqual(frappe.db.get_value("Print Format", name, "standard"), "No", name)
+		if not paths:
+			return
+		name = frappe.get_file_json(paths[0])["name"]
+		frappe.db.set_value("Print Format", name, "raw_commands", "edited")
+		after_migrate()
+		self.assertEqual(frappe.db.get_value("Print Format", name, "raw_commands"), "edited")
+		frappe.db.rollback()
 
 
 class TestPrinterLanguage(IntegrationTestCase):

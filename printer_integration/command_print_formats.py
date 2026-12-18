@@ -1,18 +1,20 @@
 """Printer command formats of other apps, installed only while Printer Integration is installed.
 
-A printer command format renders with this app's Jinja methods (`tspl_label`, `escpos_receipt`), so it cannot work
-without this app. An app lists the folders of such formats in its hooks, in the layout Frappe uses
-for print formats (`<folder>/<format>/<format>.json`), as paths inside its package:
+A printer command format's Raw Commands use this app's Jinja helpers (`escpos`, `tspl_text` and the
+others in `escpos.py` and `tspl.py`), so it cannot work without this app. An app lists the folders of
+such formats in its hooks, in the layout Frappe uses for print formats (`<folder>/<format>/<format>.json`),
+as paths inside its package:
 
 	printer_integration_command_print_formats = ["overhaul/command_print_format"]
 
-The formats keep their app's module, so uninstalling that app removes them as usual.
+The commands are in `<format>/<format>.jinja` beside the JSON. A format is created once, as an ordinary
+(not standard) Print Format, so the business edits its commands in the desk and an update never
+overwrites them. It keeps its app's module, so uninstalling that app removes it as usual.
 """
 
 import os
 
 import frappe
-from frappe.modules.import_file import import_file_by_path
 
 from printer_integration.printer_language import make_printer_language_field
 
@@ -46,7 +48,12 @@ def before_uninstall() -> None:
 
 def install_formats(app: str) -> None:
 	for path in _format_files(app):
-		import_file_by_path(path)
+		data = frappe.get_file_json(path)
+		if frappe.db.exists("Print Format", data["name"]):
+			continue
+		with open(path.removesuffix(".json") + ".jinja") as commands:
+			data["raw_commands"] = commands.read()
+		frappe.get_doc({**data, "standard": "No"}).insert(ignore_permissions=True)
 
 
 def _format_files(app: str) -> list[str]:

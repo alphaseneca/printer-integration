@@ -163,3 +163,24 @@ class TestPrinterLanguage(IntegrationTestCase):
 			}
 		)
 		self.assertRaises(frappe.ValidationError, rule.insert, ignore_permissions=True)
+
+	def test_each_sticker_keeps_the_printer_it_was_set_up_with(self):
+		from printer_integration.api import _select_printer_doc, save_printer
+		from printer_integration.tests.test_printer_integration import _make_raw_pf
+
+		frappe.db.delete("Network Printer")
+		item_sticker = _make_raw_pf(f"_Test Item Sticker {frappe.generate_hash(length=5)}")
+		device_sticker = _make_raw_pf(f"_Test Device Sticker {frappe.generate_hash(length=5)}")
+		for pf in (item_sticker, device_sticker):
+			pf.db_set("printer_language", "TSPL")
+
+		save_printer("_Item Labels", "192.168.1.220", printer_type="TSPL", print_format=item_sticker.name)
+		save_printer("_Device Labels", "192.168.1.222", printer_type="TSPL", print_format=device_sticker.name)
+
+		# The last one saved is the TSPL default, yet each format keeps its own printer.
+		self.assertEqual(_select_printer_doc(item_sticker.name).host, "192.168.1.220")
+		self.assertEqual(_select_printer_doc(device_sticker.name).host, "192.168.1.222")
+
+		# Setting the item sticker up on the other printer moves it there.
+		save_printer("_Device Labels", "192.168.1.222", printer_type="TSPL", print_format=item_sticker.name)
+		self.assertEqual(_select_printer_doc(item_sticker.name).host, "192.168.1.222")

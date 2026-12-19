@@ -125,6 +125,7 @@ frappe.provide("printer_integration");
                 cut_paper: values.cut_paper ? 1 : 0,
                 open_cash_drawer: values.open_cash_drawer ? 1 : 0,
                 is_default: 1,
+                print_format,
               })
               .then(() => {
                 dialog.hide();

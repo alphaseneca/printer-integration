@@ -309,8 +309,10 @@ def save_printer(
 	cut_paper: int | None = None,
 	open_cash_drawer: int | None = None,
 	is_default: int = 1,
+	print_format: str | None = None,
 ) -> dict:
-	"""Create or update a Network Printer (requires write/create permission on Network Printer)."""
+	"""Create or update a Network Printer (requires write/create permission on Network Printer).
+	With print_format, that format prints on this printer from now on."""
 	_ensure_system_user()
 	printer_name = _require_str(printer_name, _("Printer Name"))
 	host = _require_str(host, _("Printer IP"))
@@ -367,7 +369,28 @@ def save_printer(
 			}
 		)
 		doc.insert()
+	if print_format := _optional_str(print_format, _("Print Format")):
+		_assign_print_format(doc, print_format)
 	return {"configured": True, "printer": _printer_payload(doc)}
+
+
+def _assign_print_format(printer, print_format: str):
+	"""Move print_format to printer's Print Formats table; a format prints on one printer only."""
+	if not frappe.db.exists("Print Format", print_format):
+		frappe.throw(_("Print Format {0} does not exist or is disabled.").format(print_format))
+	check_printer_language(printer, print_format)
+	for other in frappe.get_all(
+		"Network Printer Format",
+		filters={"print_format": print_format, "parenttype": "Network Printer", "parent": ("!=", printer.name)},
+		pluck="parent",
+	):
+		other_doc = frappe.get_doc("Network Printer", other)
+		other_doc.check_permission("write")
+		other_doc.print_formats = [r for r in other_doc.print_formats if r.print_format != print_format]
+		other_doc.save()
+	if not any(r.print_format == print_format for r in printer.print_formats):
+		printer.append("print_formats", {"print_format": print_format})
+		printer.save()
 
 
 @frappe.whitelist(methods=["POST"])

@@ -20,6 +20,7 @@ Standalone on-premise LAN network printing and document trigger automation for F
 
 - A printer command format names its **Printer Language** (ESC/POS for receipts, TSPL for labels). It prints only on a Network Printer of that type, so a label never goes to a receipt printer. The printer command formats that other apps ship have it set.
 - List a format in a Network Printer's **Print Formats** table to send it to that printer every time. A format can be listed on one printer only.
+- Setting up a printer from a format's print view (the printer setup dialog) lists that format on the printer you save, so two label printers each keep their own sticker.
 - Any other format goes to the **Default Printer** of its language. Each printer type has its own default, so a receipt printer and a label printer can both be default.
 
 ## Editing a printer command format

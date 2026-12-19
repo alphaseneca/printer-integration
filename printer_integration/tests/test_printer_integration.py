@@ -280,6 +280,8 @@ class TestPrinterIntegration(IntegrationTestCase):
 		from printer_integration.transport import apply_printer_options
 
 		self.assertEqual(apply_printer_options(printer, "CLS\nPRINT 1\n"), b"CLS\r\nPRINT 1\r\n")
+		# A rendered template loses its last line break; the printer still gets the last command.
+		self.assertEqual(apply_printer_options(printer, "CLS\nPRINT 1"), b"CLS\r\nPRINT 1\r\n")
 
 		esc_printer = _make_printer(
 			printer_name="_Test Server TCP Printer",

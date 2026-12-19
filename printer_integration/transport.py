@@ -30,6 +30,9 @@ def apply_printer_options(printer, raw_commands: str) -> bytes:
 	) or RECEIPT_PRINTER_TYPE
 	if ptype in LABEL_PRINTER_TYPES:
 		out = re.sub(r"(?<!\r)\n", "\r\n", out)
+		# TSPL runs a command only when its line ends; template rendering drops the last line break.
+		if out and not out.endswith("\r\n"):
+			out += "\r\n"
 	elif ptype == RECEIPT_PRINTER_TYPE:
 		cut_val = printer.get("cut_paper") if hasattr(printer, "get") else getattr(printer, "cut_paper", 1)
 		if cut_val is not None and cint(cut_val) == 0:

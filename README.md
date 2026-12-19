@@ -25,6 +25,8 @@ Standalone on-premise LAN network printing and document trigger automation for F
 
 ## Editing a printer command format
 
+A raw printing format needs no HTML; the app turns off Frappe's HTML requirement for raw formats, so the format saves in the desk.
+
 A printer command format's **Raw Commands** are its ESC/POS or TSPL commands, written as a Jinja
 template: open the format in **Print Format** and change the text, positions, fonts and fields there.
 Printer Integration adds Jinja helpers for what a template cannot write by hand:

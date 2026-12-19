@@ -16,7 +16,7 @@ import os
 
 import frappe
 
-from printer_integration.printer_language import make_printer_language_field
+from printer_integration.printer_language import allow_raw_formats_without_html, make_printer_language_field
 
 HOOK = "printer_integration_command_print_formats"
 APP_NAME = "printer_integration"
@@ -24,6 +24,7 @@ APP_NAME = "printer_integration"
 
 def after_install() -> None:
 	make_printer_language_field()
+	allow_raw_formats_without_html()
 	for app in frappe.get_installed_apps():
 		install_formats(app)
 

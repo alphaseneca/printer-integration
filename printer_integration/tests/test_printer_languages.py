@@ -184,3 +184,10 @@ class TestPrinterLanguage(IntegrationTestCase):
 		# Setting the item sticker up on the other printer moves it there.
 		save_printer("_Device Labels", "192.168.1.222", printer_type="TSPL", print_format=item_sticker.name)
 		self.assertEqual(_select_printer_doc(item_sticker.name).host, "192.168.1.222")
+
+	def test_a_raw_format_needs_no_html(self):
+		from printer_integration.command_print_formats import after_install
+
+		after_install()
+		html = frappe.get_meta("Print Format").get_field("html")
+		self.assertEqual(html.mandatory_depends_on, "eval:doc.custom_format && !doc.raw_printing")

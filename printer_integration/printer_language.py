@@ -46,3 +46,19 @@ def check_printer_language(printer, print_format: str) -> None:
 			),
 			title=_("Wrong Printer Language"),
 		)
+
+
+def allow_raw_formats_without_html() -> None:
+	"""Frappe asks for HTML on every custom format, even a raw one where HTML is hidden and unused,
+	so a printer command format could not be saved in the desk. Ask for HTML only when not raw."""
+	frappe.make_property_setter(
+		{
+			"doctype": "Print Format",
+			"fieldname": "html",
+			"property": "mandatory_depends_on",
+			"value": "eval:doc.custom_format && !doc.raw_printing",
+			"property_type": "Code",
+		},
+		validate_fields_for_doctype=False,
+		module="Printer Integration",
+	)

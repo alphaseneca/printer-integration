@@ -381,7 +381,11 @@ def _assign_print_format(printer, print_format: str):
 	check_printer_language(printer, print_format)
 	for other in frappe.get_all(
 		"Network Printer Format",
-		filters={"print_format": print_format, "parenttype": "Network Printer", "parent": ("!=", printer.name)},
+		filters={
+			"print_format": print_format,
+			"parenttype": "Network Printer",
+			"parent": ("!=", printer.name),
+		},
 		pluck="parent",
 	):
 		other_doc = frappe.get_doc("Network Printer", other)

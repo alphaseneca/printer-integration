@@ -23,6 +23,7 @@ app_include_js = "printer_integration.bundle.js"
 page_js = {
 	"print": "public/js/print_override.js",
 }
+doctype_js = {"Print Format": "public/js/print_format.js"}
 
 doc_events = {
 	"*": {

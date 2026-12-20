@@ -493,3 +493,39 @@ class TestPrinterIntegration(IntegrationTestCase):
 		self.assertIn("open_setup_dialog", js_text)
 		self.assertIn("window.printer_integration.print_raw", js_text)
 		self.assertNotIn("qz", js_text.lower())
+
+
+class TestPrintedBytes(IntegrationTestCase):
+	"""What the printer receives through the real Print button path (render, then send), not a
+	hand-written string: Frappe's template rendering drops the template's last line break."""
+
+	def test_a_tspl_format_reaches_the_printer_with_every_command_line_ended(self):
+		frappe.db.delete("Network Printer")
+		_make_printer(printer_type="TSPL", is_default=1, host="192.168.1.230")
+		pf = _make_raw_pf(
+			f"_Test Sticker {frappe.generate_hash(length=5)}",
+			raw_commands='SIZE 60 mm,40 mm\nCLS\nTEXT 16,16,"2",0,1,1,"{{ doc.name }}"\nPRINT 1\n',
+		)
+		todo = frappe.get_doc({"doctype": "ToDo", "description": "sticker"}).insert(ignore_permissions=True)
+
+		sent = []
+
+		class Printer:
+			def __enter__(self):
+				return self
+
+			def __exit__(self, *args):
+				return False
+
+			def settimeout(self, timeout):
+				pass
+
+			def sendall(self, data):
+				sent.append(data)
+
+		with patch("printer_integration.transport.socket.create_connection", return_value=Printer()):
+			api.print_raw("ToDo", todo.name, pf.name)
+
+		payload = b"".join(sent)
+		self.assertTrue(payload.endswith(b"PRINT 1\r\n"), payload[-20:])
+		self.assertNotIn(b"\n", payload.replace(b"\r\n", b""))

@@ -25,6 +25,8 @@ Standalone on-premise LAN network printing and document trigger automation for F
 
 ## Editing a printer command format
 
+Every TSPL command must end its line, because the printer runs a command only at its line end. Frappe's template rendering drops the template's last line break, so the app ends every TSPL job with one; a format does not need to add it.
+
 A raw printing format needs no HTML; the app turns off Frappe's HTML requirement for raw formats, so the format saves in the desk.
 
 A printer command format's **Raw Commands** are its ESC/POS or TSPL commands, written as a Jinja
